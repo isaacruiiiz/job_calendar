@@ -1,73 +1,119 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#0f0f0f">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black">
-    <meta name="apple-mobile-web-app-title" content="Control de Horas">
-    <link rel="apple-touch-icon" href="icon-192.png">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css" />
-    <title>Control Horas</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Control de Horas">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <title>Control Horas</title>
 </head>
-<body id="wrapper">
-    <header>
-    <div id="today" style="display: flex; align-items: flex-end; gap: 10px;">
-        <h1 id="dayName"></h1>
-        <span id="dayDate"></span>
+<body>
+  <header class="topbar">
+    <p class="overline" id="weekLabel">Semana</p>
+    <div id="today">
+      <h1 id="dayName"></h1>
+      <span id="dayDate"></span>
     </div>
-    </header>
+  </header>
 
-    <main id="home">
+  <main id="home">
     <div class="days">
-        <div class="day" data-dia="Lunes"><p>Lunes</p><span>--:--h</span></div>
-        <div class="day" data-dia="Martes"><p>Martes</p><span>--:--h</span></div>
-        <div class="day" data-dia="Miércoles"><p>Miércoles</p><span>--:--h</span></div>
-        <div class="day" data-dia="Jueves"><p>Jueves</p><span>--:--h</span></div>
-        <div class="day" data-dia="Viernes"><p>Viernes</p><span>--:--h</span></div>
+      <button class="day" data-dia="Lunes">
+        <div class="day-info"><p>Lunes</p><small class="meta">Sin registrar</small></div>
+        <span>--:--</span>
+        <i class="bar"><b></b></i>
+      </button>
+      <button class="day" data-dia="Martes">
+        <div class="day-info"><p>Martes</p><small class="meta">Sin registrar</small></div>
+        <span>--:--</span>
+        <i class="bar"><b></b></i>
+      </button>
+      <button class="day" data-dia="Miércoles">
+        <div class="day-info"><p>Miércoles</p><small class="meta">Sin registrar</small></div>
+        <span>--:--</span>
+        <i class="bar"><b></b></i>
+      </button>
+      <button class="day" data-dia="Jueves">
+        <div class="day-info"><p>Jueves</p><small class="meta">Sin registrar</small></div>
+        <span>--:--</span>
+        <i class="bar"><b></b></i>
+      </button>
+      <button class="day" data-dia="Viernes">
+        <div class="day-info"><p>Viernes</p><small class="meta">Sin registrar</small></div>
+        <span>--:--</span>
+        <i class="bar"><b></b></i>
+      </button>
     </div>
+  </main>
 
-    <div id="summary">
+  <footer id="summary">
+    <div class="summary-total">
+      <p class="overline">Total semana</p>
+      <h2 id="totalHoras">0:00h</h2>
+    </div>
+    <div class="mini-chart" id="miniChart" aria-hidden="true">
+      <div><i></i><small>L</small></div>
+      <div><i></i><small>M</small></div>
+      <div><i></i><small>X</small></div>
+      <div><i></i><small>J</small></div>
+      <div><i></i><small>V</small></div>
+    </div>
+    <button id="reset" aria-label="Borrar semana" title="Borrar semana">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </footer>
+
+  <section id="formOverlay">
+    <div class="form" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+      <div class="sheet-handle"></div>
+      <div class="form-head">
         <div>
-            <p style="margin: 0;color: #A9A9A9;font-size: 16px;">Total:</p>
-            <h2 id="totalHoras">0h</h2>
+          <p class="overline">Registrar jornada</p>
+          <h3 id="formTitle">Lunes</h3>
         </div>
-        <button id="reset">reset</button>
-    </div>
-    </main>
+        <button id="closeForm" aria-label="Cerrar"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 19L5 17.6l5.6-5.6L5 6.4L6.4 5l5.6 5.6L17.6 5L19 6.4L13.4 12l5.6 5.6l-1.4 1.4l-5.6-5.6z"/></svg></button>
+      </div>
 
-    <section id="formOverlay">
-    <div class="form">
-        <label>Hora Inicio<input type="time" id="inicio" /></label>
-        <label>Descanso (min)<input type="number" id="descanso" min="0" max="120" /></label>
-        <label>Hora Salida<input type="time" id="salida" /></label>
-        <button id="confirm">Confirmar</button>
-        <button id="closeForm"><svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 19L5 17.6l5.6-5.6L5 6.4L6.4 5l5.6 5.6L17.6 5L19 6.4L13.4 12l5.6 5.6l-1.4 1.4l-5.6-5.6z"/></svg></button>
-    </div>
-    </section>
+      <div class="time-row">
+        <label class="field">Entrada<input type="time" id="inicio" /></label>
+        <span class="arrow">→</span>
+        <label class="field">Salida<input type="time" id="salida" /></label>
+      </div>
 
-    <div class="gradient-blur-top">
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-    </div>
-    
-    <div class="gradient-blur">
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-        <div></div>
-    </div>
+      <label class="field field-break">Descanso
+        <div class="break-row">
+          <input type="number" id="descanso" min="0" max="120" inputmode="numeric" placeholder="0" />
+          <span class="unit">min</span>
+        </div>
+        <div class="chips">
+          <button type="button" class="chip" data-min="0">0</button>
+          <button type="button" class="chip" data-min="15">15</button>
+          <button type="button" class="chip" data-min="30">30</button>
+          <button type="button" class="chip" data-min="45">45</button>
+          <button type="button" class="chip" data-min="60">60</button>
+        </div>
+      </label>
 
-    <script src="js/script.js"></script>
-    <script src="sw.js"></script>
+      <div class="preview">
+        <span>Horas trabajadas</span>
+        <strong id="preview">--:--h</strong>
+      </div>
+
+      <button id="confirm">Guardar</button>
+    </div>
+  </section>
+
+  <div class="fade fade-top"></div>
+  <div class="fade fade-bottom"></div>
+
+  <script src="js/script.js"></script>
 </body>
 </html>
