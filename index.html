@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
   <title>Control Horas</title>
 </head>
 <body>
@@ -60,25 +60,27 @@
         <button id="closeForm" class="icon-btn" aria-label="Cerrar"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M6.4 19L5 17.6l5.6-5.6L5 6.4L6.4 5l5.6 5.6L17.6 5L19 6.4L13.4 12l5.6 5.6l-1.4 1.4l-5.6-5.6z"/></svg></button>
       </div>
 
-      <div class="time-row">
-        <label class="field">Entrada<input type="time" id="inicio" /></label>
-        <span class="arrow">→</span>
-        <label class="field">Salida<input type="time" id="salida" /></label>
+      <div class="pickers">
+        <div class="picker">
+          <span class="field-label">Entrada</span>
+          <div class="wheels">
+            <div class="wheel-band" aria-hidden="true"></div>
+            <div class="wheel" id="inicioH" tabindex="0" role="listbox" aria-label="Hora de entrada"></div>
+            <div class="wheel" id="inicioM" tabindex="0" role="listbox" aria-label="Minutos de entrada"></div>
+          </div>
+        </div>
+        <div class="picker">
+          <span class="field-label">Salida</span>
+          <div class="wheels">
+            <div class="wheel-band" aria-hidden="true"></div>
+            <div class="wheel" id="salidaH" tabindex="0" role="listbox" aria-label="Hora de salida"></div>
+            <div class="wheel" id="salidaM" tabindex="0" role="listbox" aria-label="Minutos de salida"></div>
+          </div>
+        </div>
       </div>
 
-      <label class="field">Descanso
-        <div class="break-row">
-          <input type="number" id="descanso" min="0" max="120" inputmode="numeric" placeholder="0" />
-          <span class="unit">min</span>
-        </div>
-      </label>
-      <div class="chips">
-        <button type="button" class="chip" data-min="0">0</button>
-        <button type="button" class="chip" data-min="15">15</button>
-        <button type="button" class="chip" data-min="30">30</button>
-        <button type="button" class="chip" data-min="45">45</button>
-        <button type="button" class="chip" data-min="60">60</button>
-      </div>
+      <span class="field-label">Descanso</span>
+      <div class="chips" id="chips"></div>
 
       <div class="preview">
         <span>Horas trabajadas</span>
@@ -92,6 +94,6 @@
     </div>
   </section>
 
-  <script src="js/script.js?v=3"></script>
+  <script src="js/script.js?v=4"></script>
 </body>
 </html>

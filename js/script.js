@@ -92,27 +92,122 @@ actualizarVista();
 requestAnimationFrame(() => setTimeout(() => document.body.classList.add("loaded"), 700));
 
 // --- Formulario ---
-function actualizarPreview() {
-  const min = calcularMinutos($("inicio").value, $("salida").value, parseInt($("descanso").value) || 0);
-  const preview = document.querySelector(".preview");
-  $("preview").textContent = min === null ? "--:--h" : `${formatHM(min / 60)}h`;
-  preview.classList.toggle("invalid", min === null);
+// --- Ruedas de hora ---
+const FILA = 40; // alto de cada fila de la rueda (px), igual que en el CSS
+const pad = n => String(n).padStart(2, "0");
+const HORAS_LISTA = Array.from({ length: 24 }, (_, i) => pad(i));
+const MINUTOS_LISTA = Array.from({ length: 12 }, (_, i) => pad(i * 5));
 
-  const descanso = $("descanso").value;
-  document.querySelectorAll(".chip").forEach(c =>
-    c.classList.toggle("active", descanso !== "" && c.dataset.min === String(parseInt(descanso))));
+function crearRueda(el, valores, alCambiar) {
+  const lista = document.createElement("div");
+  lista.className = "wheel-list";
+  valores.forEach((v, i) => {
+    const item = document.createElement("div");
+    item.className = "wheel-item";
+    item.setAttribute("role", "option");
+    item.textContent = v;
+    item.addEventListener("click", () => ir(i, true));
+    lista.appendChild(item);
+  });
+  el.replaceChildren(lista);
+  const items = [...lista.children];
+  let idx = 0, raf = 0;
+
+  function marcar() {
+    items.forEach((it, i) => {
+      it.classList.toggle("sel", i === idx);
+      it.setAttribute("aria-selected", i === idx);
+    });
+  }
+  function ir(i, suave) {
+    idx = Math.max(0, Math.min(items.length - 1, i));
+    if (suave) el.scrollTo({ top: idx * FILA, behavior: "smooth" });
+    else el.scrollTop = idx * FILA;
+    marcar();
+    alCambiar();
+  }
+
+  el.onscroll = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const n = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / FILA)));
+      if (n !== idx) { idx = n; marcar(); alCambiar(); }
+    });
+  };
+  el.onkeydown = e => {
+    if (e.key === "ArrowDown") { ir(idx + 1, true); e.preventDefault(); }
+    if (e.key === "ArrowUp") { ir(idx - 1, true); e.preventDefault(); }
+  };
+
+  return {
+    get valor() { return valores[idx]; },
+    poner(v) { ir(Math.max(0, valores.indexOf(v)), false); }
+  };
+}
+
+// Las listas de minutos van de 5 en 5; si un registro antiguo tiene otro minuto, se añade a la lista
+const minutosCon = m => MINUTOS_LISTA.includes(m) ? MINUTOS_LISTA : [...MINUTOS_LISTA, m].sort();
+
+let ruedas = {};
+function montarRuedas(inicio, salida) {
+  const [ih, im] = inicio.split(":");
+  const [sh, sm] = salida.split(":");
+  ruedas = {
+    ih: crearRueda($("inicioH"), HORAS_LISTA, actualizarPreview),
+    im: crearRueda($("inicioM"), minutosCon(im), actualizarPreview),
+    sh: crearRueda($("salidaH"), HORAS_LISTA, actualizarPreview),
+    sm: crearRueda($("salidaM"), minutosCon(sm), actualizarPreview)
+  };
+  ruedas.ih.poner(ih); ruedas.im.poner(im);
+  ruedas.sh.poner(sh); ruedas.sm.poner(sm);
+}
+
+const leerInicio = () => `${ruedas.ih.valor}:${ruedas.im.valor}`;
+const leerSalida = () => `${ruedas.sh.valor}:${ruedas.sm.valor}`;
+
+// --- Descanso ---
+const DESCANSOS = [0, 15, 30, 45, 60];
+let descansoSel = 0;
+
+function pintarChips() {
+  const opciones = DESCANSOS.includes(descansoSel) ? DESCANSOS : [...DESCANSOS, descansoSel].sort((a, b) => a - b);
+  $("chips").replaceChildren(...opciones.map(m => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (m === descansoSel ? " active" : "");
+    b.textContent = `${m}′`;
+    b.setAttribute("aria-pressed", m === descansoSel);
+    b.addEventListener("click", () => { descansoSel = m; pintarChips(); actualizarPreview(); });
+    return b;
+  }));
+}
+
+// --- Formulario ---
+function actualizarPreview() {
+  if (!ruedas.ih) return;
+  const min = calcularMinutos(leerInicio(), leerSalida(), descansoSel);
+  $("preview").textContent = `${formatHM(min / 60)}h`;
+}
+
+// Valores de partida para un día vacío: el último día registrado antes que él, o 08:00–17:00 con 30′
+function valoresPorDefecto(dia) {
+  const previos = dias.slice(0, dias.indexOf(dia)).reverse();
+  const ref = horas[previos.find(d => horas[d])] || Object.values(horas)[0];
+  return ref ? { inicio: ref.inicio, salida: ref.salida, descanso: ref.descanso || 0 }
+             : { inicio: "08:00", salida: "17:00", descanso: 30 };
 }
 
 function abrirForm(dia) {
   diaSeleccionado = dia;
-  const data = horas[dia];
+  const data = horas[dia] || valoresPorDefecto(dia);
   $("formTitle").textContent = dia;
-  $("inicio").value = data?.inicio || "";
-  $("salida").value = data?.salida || "";
-  $("descanso").value = data?.descanso ?? "";
-  $("borrarDia").hidden = !data;
-  actualizarPreview();
+  $("borrarDia").hidden = !horas[dia];
   formOverlay.classList.add("active");
+  descansoSel = parseInt(data.descanso) || 0;
+  pintarChips();
+  ruedas = {};
+  montarRuedas(data.inicio, data.salida);
+  actualizarPreview();
 }
 
 const cerrarForm = () => formOverlay.classList.remove("active");
@@ -136,28 +231,12 @@ $("closeForm").addEventListener("click", cerrarForm);
 formOverlay.addEventListener("click", e => { if (e.target === formOverlay) cerrarForm(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarForm(); });
 
-["inicio", "salida", "descanso"].forEach(id => $(id).addEventListener("input", actualizarPreview));
-
-document.querySelectorAll(".chip").forEach(chip =>
-  chip.addEventListener("click", () => {
-    $("descanso").value = chip.dataset.min;
-    actualizarPreview();
-  }));
-
 // Guardar
 $("confirm").addEventListener("click", () => {
-  const inicio = $("inicio").value;
-  const salida = $("salida").value;
-  const descanso = parseInt($("descanso").value) || 0;
+  const inicio = leerInicio();
+  const salida = leerSalida();
+  const descanso = descansoSel;
   const totalMin = calcularMinutos(inicio, salida, descanso);
-
-  if (totalMin === null) {
-    const row = document.querySelector(".time-row");
-    row.classList.remove("shake");
-    void row.offsetWidth;
-    row.classList.add("shake");
-    return;
-  }
 
   const horasTrab = Math.floor(totalMin / 60);
   const minutos = totalMin % 60;

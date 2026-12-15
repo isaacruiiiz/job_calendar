@@ -1,9 +1,9 @@
-const CACHE_NAME = 'control-horas-v4';
+const CACHE_NAME = 'control-horas-v5';
 const urlsToCache = [
   './',
   './index.html',
-  './css/style.css?v=3',
-  './js/script.js?v=3',
+  './css/style.css?v=4',
+  './js/script.js?v=4',
   './manifest.json'
 ];
 

@@ -217,10 +217,7 @@ button { font: inherit; color: inherit; }
 .form-head .muted { font-size: 13px; font-weight: 500; }
 .form-head h3 { margin: 2px 0 0; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.field-label {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -228,50 +225,61 @@ button { font: inherit; color: inherit; }
   color: var(--muted);
 }
 
-.time-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
-.time-row .arrow { padding-bottom: 18px; color: var(--muted); font-size: 18px; }
+/* Ruedas de hora */
+.pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.picker { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
-input[type="time"],
-input[type="number"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  min-width: 0;
-  margin: 0;
-  padding: 14px 12px;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--surface-2);
-  color: var(--text);
+.wheels {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0 6px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.wheel-band {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 80px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(140, 169, 255, 0.12);
+  border: 1px solid rgba(140, 169, 255, 0.3);
+  pointer-events: none;
+  transition: border-color 0.2s;
+}
+.wheels:focus-within .wheel-band { border-color: rgba(140, 169, 255, 0.7); }
+
+.wheel {
+  position: relative;
+  z-index: 1;
+  height: 200px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+}
+.wheel::-webkit-scrollbar { display: none; }
+.wheel-list { padding: 80px 0; }
+.wheel-item {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  scroll-snap-align: center;
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  text-align: center;
-  outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-input:focus { border-color: rgba(140, 169, 255, 0.6); box-shadow: 0 0 0 4px rgba(140, 169, 255, 0.12); }
-input[type="time"]::-webkit-date-and-time-value { text-align: center; }
-input[type="time"]::-webkit-calendar-picker-indicator { opacity: 0.4; cursor: pointer; }
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-input[type="number"] { -moz-appearance: textfield; }
-
-.break-row { position: relative; }
-.break-row .unit {
-  position: absolute;
-  right: 18px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-family: var(--mono);
-  font-size: 15px;
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: 20px;
   color: var(--muted);
-  pointer-events: none;
+  cursor: pointer;
+  user-select: none;
+  transition: font-size 0.15s, color 0.15s;
 }
+.wheel-item.sel { font-size: 28px; font-weight: 600; color: var(--text); }
 
 .chips { display: flex; gap: 8px; margin-top: -4px; }
 .chip {
