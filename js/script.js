@@ -1,5 +1,6 @@
-// Horas de una jornada completa (para la barra de progreso de cada día)
-const JORNADA = 8;
+// Horas de la jornada semanal (lunes a viernes)
+const HORAS_SEMANA = 39;
+const JORNADA_DIA = HORAS_SEMANA / 5;
 
 const dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
 let horas = JSON.parse(localStorage.getItem("horas")) || {};
@@ -29,54 +30,63 @@ function semanaISO(d) {
   return Math.ceil(((t - inicioAño) / 86400000 + 1) / 7);
 }
 
+const hoy = new Date();
+const hoyIndex = hoy.getDay() >= 1 && hoy.getDay() <= 5 ? hoy.getDay() - 1 : -1; // -1 = fin de semana
+
 // --- Cabecera ---
 function showToday() {
-  const d = new Date();
   const diasSemana = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
-  const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-  $("dayName").textContent = diasSemana[d.getDay()];
-  $("dayDate").textContent = `${d.getDate()} ${meses[d.getMonth()]}`;
-  $("weekLabel").textContent = `Semana ${semanaISO(d)}`;
+  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+  const lunes = new Date(hoy);
+  lunes.setDate(hoy.getDate() - ((hoy.getDay() + 6) % 7));
+  const viernes = new Date(lunes);
+  viernes.setDate(lunes.getDate() + 4);
+  const rango = lunes.getMonth() === viernes.getMonth()
+    ? `${lunes.getDate()}–${viernes.getDate()} ${meses[viernes.getMonth()]}`
+    : `${lunes.getDate()} ${meses[lunes.getMonth()]} – ${viernes.getDate()} ${meses[viernes.getMonth()]}`;
+
+  $("weekLabel").textContent = `Semana ${semanaISO(hoy)} · ${rango}`;
+  $("todayLabel").textContent = `${diasSemana[hoy.getDay()]} ${hoy.getDate()}`;
 }
 showToday();
 
-// --- Día actual ---
-function resaltarDiaActual() {
-  const hoyIndex = new Date().getDay();
-  if (hoyIndex >= 1 && hoyIndex <= 5) {
-    const i = hoyIndex - 1;
-    document.querySelector(`.day[data-dia="${dias[i]}"]`)?.classList.add("today");
-    document.querySelectorAll("#miniChart > div")[i]?.classList.add("is-today");
-  }
+if (hoyIndex >= 0) {
+  document.querySelector(`.day[data-dia="${dias[hoyIndex]}"]`)?.classList.add("today");
+  document.querySelectorAll("#weekBar i")[hoyIndex]?.classList.add("is-today");
+} else {
+  $("registrarHoy").textContent = "Registrar jornada";
 }
-resaltarDiaActual();
 
 // --- Vista ---
 function actualizarVista() {
-  const barras = document.querySelectorAll("#miniChart i");
+  const segmentos = document.querySelectorAll("#weekBar i");
 
   dias.forEach((d, i) => {
     const card = document.querySelector(`.day[data-dia="${d}"]`);
     const data = horas[d];
     const tiene = data && data.duracion !== "0:00h";
 
-    card.querySelector("span").textContent = data?.duracion?.replace(/h$/, "") || "--:--";
+    card.querySelector(".hours").textContent = tiene ? data.duracion.replace(/h$/, "") : "+ Añadir";
     card.querySelector(".meta").textContent = tiene
-      ? `${data.inicio} → ${data.salida}${data.descanso ? ` · ${data.descanso}′ pausa` : ""}`
-      : "Sin registrar";
-
-    const h = data?.totalHoras || 0;
-    card.style.setProperty("--p", `${Math.min(h / JORNADA, 1) * 100}%`);
+      ? `${data.inicio} – ${data.salida}${data.descanso ? ` · ${data.descanso}′` : ""}`
+      : "";
     if (tiene) card.setAttribute("data-has-content", "true");
     else card.removeAttribute("data-has-content");
 
-    // Mini gráfico (máx. 10h = 36px)
-    barras[i].style.setProperty("--h", `${Math.max(4, Math.min(h / 10, 1) * 36)}px`);
-    barras[i].classList.toggle("on", !!tiene);
+    const h = data?.totalHoras || 0;
+    segmentos[i].style.setProperty("--p", `${Math.min(h / JORNADA_DIA, 1) * 100}%`);
   });
 
   const total = Object.values(horas).reduce((acc, h) => acc + (h.totalHoras || 0), 0);
-  $("totalHoras").textContent = `${formatHM(total)}h`;
+  $("totalHoras").textContent = formatHM(total);
+
+  const resto = HORAS_SEMANA - total;
+  const remaining = $("remaining");
+  remaining.classList.toggle("done", resto <= 0);
+  remaining.innerHTML = resto > 0
+    ? `de ${HORAS_SEMANA} h · te faltan <strong>${formatHM(resto)} h</strong>`
+    : `de ${HORAS_SEMANA} h · <strong>semana completa${resto < 0 ? ` (+${formatHM(-resto)} h)` : ""}</strong>`;
 }
 actualizarVista();
 requestAnimationFrame(() => setTimeout(() => document.body.classList.add("loaded"), 700));
@@ -100,14 +110,27 @@ function abrirForm(dia) {
   $("inicio").value = data?.inicio || "";
   $("salida").value = data?.salida || "";
   $("descanso").value = data?.descanso ?? "";
+  $("borrarDia").hidden = !data;
   actualizarPreview();
   formOverlay.classList.add("active");
 }
 
 const cerrarForm = () => formOverlay.classList.remove("active");
 
+function flash(dia) {
+  const card = document.querySelector(`.day[data-dia="${dia}"]`);
+  card?.classList.add("saved-flash");
+  setTimeout(() => card?.classList.remove("saved-flash"), 800);
+}
+
 document.querySelectorAll(".day").forEach(dayEl =>
   dayEl.addEventListener("click", () => abrirForm(dayEl.dataset.dia)));
+
+// Hoy entre semana; en fin de semana, el primer día sin registrar
+$("registrarHoy").addEventListener("click", () => {
+  const dia = hoyIndex >= 0 ? dias[hoyIndex] : (dias.find(d => !horas[d]) || dias[0]);
+  abrirForm(dia);
+});
 
 $("closeForm").addEventListener("click", cerrarForm);
 formOverlay.addEventListener("click", e => { if (e.target === formOverlay) cerrarForm(); });
@@ -116,13 +139,12 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarForm()
 ["inicio", "salida", "descanso"].forEach(id => $(id).addEventListener("input", actualizarPreview));
 
 document.querySelectorAll(".chip").forEach(chip =>
-  chip.addEventListener("click", e => {
-    e.preventDefault();
+  chip.addEventListener("click", () => {
     $("descanso").value = chip.dataset.min;
     actualizarPreview();
   }));
 
-// Guardar datos
+// Guardar
 $("confirm").addEventListener("click", () => {
   const inicio = $("inicio").value;
   const salida = $("salida").value;
@@ -130,16 +152,15 @@ $("confirm").addEventListener("click", () => {
   const totalMin = calcularMinutos(inicio, salida, descanso);
 
   if (totalMin === null) {
-    const form = document.querySelector(".time-row");
-    form.classList.remove("shake");
-    void form.offsetWidth;
-    form.classList.add("shake");
+    const row = document.querySelector(".time-row");
+    row.classList.remove("shake");
+    void row.offsetWidth;
+    row.classList.add("shake");
     return;
   }
 
   const horasTrab = Math.floor(totalMin / 60);
   const minutos = totalMin % 60;
-
   horas[diaSeleccionado] = {
     inicio,
     salida,
@@ -151,13 +172,18 @@ $("confirm").addEventListener("click", () => {
 
   cerrarForm();
   actualizarVista();
-
-  const card = document.querySelector(`.day[data-dia="${diaSeleccionado}"]`);
-  card?.classList.add("saved-flash");
-  setTimeout(() => card?.classList.remove("saved-flash"), 700);
+  flash(diaSeleccionado);
 });
 
-// Reset
+// Borrar un solo día
+$("borrarDia").addEventListener("click", () => {
+  delete horas[diaSeleccionado];
+  localStorage.setItem("horas", JSON.stringify(horas));
+  cerrarForm();
+  actualizarVista();
+});
+
+// Borrar la semana
 $("reset").addEventListener("click", () => {
   if (confirm("¿Borrar todas las horas de la semana?")) {
     horas = {};
